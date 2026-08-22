@@ -1,89 +1,130 @@
 ---
 name: notion-log
-description: Use when the user wants the current Claude Code conversation summarized and saved to Notion - "노션에 정리", "노션에 저장해", "이 대화 기록해", "log this to Notion", "/notion-log". Distills the session into 질문 / 답변 요약 / 핵심 인사이트 and appends a row to a Notion database, creating that database on first use.
+description: Use when the user wants the current Claude Code session summarized and filed in Notion - "노션에 정리", "노션에 저장해", "이 대화 기록해", "log this session to Notion", "save this to my worklog", "/notion-log". Distills the session into question / summary / insight and writes one row to a Notion log database, adapting to whatever schema that database already has.
 ---
 
 # notion-log
 
-Save this conversation to Notion as one row.
+File the current session in Notion as one database row.
+
+Works with a log database the user already has, in any language. Never assume the
+column names are the ones in the examples below — resolve them from the live schema.
 
 ## Requirements
 
 A Notion MCP server must be connected (tool names look like `mcp__notion*__notion-search`).
-If none is connected, stop and tell the user to run `/mcp` and connect Notion — do not
+If none is connected, stop and tell the user to run `/mcp` and connect Notion. Do not
 write the log anywhere else.
 
-## Steps
+## Step 1 — Resolve the target database
 
-### 1. Find or create the database
+Try these in order and stop at the first that works.
 
-Search for the log database:
+**a. Config file.** Read `~/.claude/notion-log.json` if it exists:
+
+```json
+{ "data_source_url": "collection://<uuid>", "database_name": "Claude Code 작업로그" }
+```
+
+Use `data_source_url` directly and skip to step 2.
+
+**b. Search.** Look for an existing log database — do not create a duplicate of one the
+user already keeps:
 
 ```
-notion-search  query: "Claude 대화 로그"  query_type: "internal"  page_size: 5
+notion-search  query_type: "internal"  page_size: 5
+  query: "Claude work log session log 작업로그 대화 로그"
 ```
 
-If a database named **Claude 대화 로그** comes back, fetch it to get its
-`collection://<data_source_id>` URL and reuse it. Only create a new one when the search
-genuinely returns nothing — never create a second copy.
+Run one or two searches with the wording the user themselves used. Any result of
+`type: "database"` that plausibly holds session logs is a candidate. If several look
+plausible, ask the user which one rather than guessing.
 
-Create (first use only):
+**c. Create.** Only when nothing exists. Name and column language should match the
+user's language — this is the English default:
 
 ```
 notion-create-database
-  title: "Claude 대화 로그"
-  schema: CREATE TABLE ("제목" TITLE, "질문" RICH_TEXT, "답변 요약" RICH_TEXT, "핵심 인사이트" RICH_TEXT, "태그" MULTI_SELECT('코드':blue, '설정':gray, '리서치':purple, '디버깅':red, '문서':green, '기획':yellow), "상태" SELECT('완료':green, '진행중':yellow, '막힘':red), "날짜" DATE, "출처" RICH_TEXT, "세션" RICH_TEXT)
+  title: "Claude Work Log"
+  schema: CREATE TABLE ("Task" TITLE, "Question" RICH_TEXT, "Summary" RICH_TEXT, "Insight" RICH_TEXT, "Topic" MULTI_SELECT('code':blue, 'config':gray, 'research':purple, 'debugging':red, 'docs':green, 'planning':yellow), "Status" SELECT('done':green, 'in progress':yellow, 'blocked':red), "Date" DATE, "Source" RICH_TEXT, "Session" RICH_TEXT)
 ```
 
-Keep the returned data source ID for step 3.
+After resolving or creating, write `~/.claude/notion-log.json` with the
+`collection://` URL so later sessions skip the search.
 
-### 2. Distill the conversation
+## Step 2 — Map roles onto the real schema
 
-Write every field yourself from the actual session — do not ask the user to supply them.
+Fetch the database (`notion-fetch` on its id or `collection://` URL) and read the
+`<data-source-state>` schema. Match each **role** below to an existing property.
+Match on meaning, not on exact string — the aliases are hints, not a whitelist.
 
-| Field | What goes in it | Length |
+| Role | Type | Aliases seen in the wild |
 |---|---|---|
-| `제목` | The topic as a short noun phrase. Not a sentence. | ≤ 40 chars |
-| `질문` | What the user actually wanted, in their framing. Merge follow-ups into one ask; drop the false starts. | 1–2 sentences |
-| `답변 요약` | What was actually done or concluded. Name real files, commands, tools. | 2–4 sentences |
-| `핵심 인사이트` | The part worth reading again in three months — the non-obvious constraint, gotcha, or decision and its reason. If the session had none, write `없음` rather than padding. | 1–3 sentences |
-| `태그` | Existing options first; add a new one only when nothing fits. | 1–3 tags |
-| `상태` | `완료` only if the work actually finished and was verified. `진행중` if more is planned. `막힘` if blocked — and name the blocker in `답변 요약`. | one |
-| `출처` | Repo and branch, or the working directory. | short |
-| `세션` | The Claude Code session ID, so the conversation can be reopened with `claude --resume <id>`. Omit if unknown — never guess one. | id |
+| title | title | Task, Name, Title, 과제, 제목, 주제 |
+| question | text | Question, Ask, Request, 질문, 요청 |
+| summary | text | Summary, What happened, Result, 답변 요약, 요약, 내용 |
+| insight | text | Insight, Learning, Takeaway, 핵심 인사이트, 인사이트, 주요내용 |
+| topic | multi_select | Topic, Tags, Labels, 주제, 태그, 분류 |
+| status | select / status | Status, State, 상태, 진행 |
+| date | date | Date, Day, 날짜, 일자 |
+| source | text / url | Source, Repo, Project, 출처, 레포 |
+| session | text | Session, Session ID, 세션 |
 
 Rules:
-- Facts only. Do not invent a conclusion the session never reached.
-- Unfinished work is `진행중` or `막힘`, never `완료`.
-- Write in the user's language.
+- A role with no matching property is simply skipped. Never invent a property name in
+  `notion-create-pages` — an unknown name is silently dropped or errors out.
+- For `select` / `multi_select`, reuse an existing option whose meaning fits. Add a new
+  option only when nothing fits, and keep it in the same language as the existing ones.
+- If the schema is missing several core roles (question / summary / insight), tell the
+  user which columns are missing and offer to add them with `notion-update-data-source`
+  before writing. Do not alter a schema without asking.
 
-### 3. Write the row
+## Step 3 — Distill the session
+
+Write every field yourself from the actual conversation. Do not ask the user to supply
+them. Write in the user's language, matching the language already used in the database.
+
+| Role | What goes in it | Length |
+|---|---|---|
+| title | The session's topic as a short noun phrase. If Claude Code has a session name, use it. Not a sentence. | ≤ 40 chars |
+| question | What the user actually wanted, in their framing. Merge follow-ups into one ask; drop the false starts. | 1–2 sentences |
+| summary | What was actually done or concluded. Name real files, commands, tools. | 2–4 sentences |
+| insight | The part worth reading again in three months — the non-obvious constraint, gotcha, or decision and its reason. If the session had none, say so plainly instead of padding. | 1–3 sentences |
+| topic | Existing options first. | 1–3 |
+| status | "done" only if the work actually finished and was verified. Unfinished is in-progress; blocked names the blocker in `summary`. | one |
+| date | Today, read from the environment — never from memory. | ISO date |
+| source | Repo and branch, or the working directory. | short |
+| session | The Claude Code session id, so the conversation reopens with `claude --resume <id>`. Omit if unknown — never guess one. | id |
+
+Facts only. Do not record a conclusion the session never reached.
+
+## Step 4 — Write the row
 
 ```
 notion-create-pages
-  parent: { type: "data_source_id", data_source_id: "<from step 1>" }
-  pages: [{ properties: { "제목": ..., "질문": ..., "답변 요약": ..., "핵심 인사이트": ..., "태그": [...], "상태": ..., "날짜": "YYYY-MM-DD", "출처": ..., "세션": ... }, content: "<full detail>" }]
+  parent: { type: "data_source_id", data_source_id: "<resolved>" }
+  pages: [{ icon: "<one emoji>", properties: { <resolved property names> }, content: "<detail>" }]
 ```
 
-Page body carries the detail the columns can't hold: the reasoning, the commands that
-worked, file paths, links, dead ends worth remembering. Use Notion-flavored Markdown —
-read the `notion://docs/enhanced-markdown-spec` resource before using any non-trivial
-syntax.
+Date properties are set through expanded keys: `"date:<name>:start": "YYYY-MM-DD"`.
 
-Get today's date from the environment, not from memory.
+The page body carries what the columns can't: reasoning, the commands that worked, file
+paths, links, and dead ends worth remembering. Match the body structure the existing
+rows already use — fetch one row first if unsure. Read the
+`notion://docs/enhanced-markdown-spec` resource before using any non-trivial Markdown.
 
-### 4. Report
+## Step 5 — Report
 
 Return the created page URL in one line. Nothing else.
 
 ## Multiple topics
 
 If the session covered several unrelated topics, create one row per topic in a single
-`notion-create-pages` call. Do not merge unrelated work into a mushy single row — the
-whole point is that a row is retrievable later.
+`notion-create-pages` call. Do not merge unrelated work into one mushy row — a row is
+only useful if it is retrievable later.
 
 ## Updating instead of appending
 
-If the user says this is a continuation of an earlier logged session, query the database
-for that row by `제목` or `세션` and update it with `notion-update-page` rather than
-creating a near-duplicate row.
+If the user says this continues an earlier logged session, find that row by session id
+or title with `notion-query-data-sources` and update it with `notion-update-page`
+rather than creating a near-duplicate.
