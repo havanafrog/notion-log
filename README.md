@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Your best debugging session dies when you close the terminal.</b><br>
-  This plugin files it in Notion instead — one searchable row, in one command.
+  This plugin files it in Notion instead — one row per session, one savepoint per checkpoint.
 </p>
 
 <p align="center">
@@ -30,14 +30,29 @@ sessions to resume.
 > /notion-log
 ```
 
-Claude reads the session it just lived through, distills it, and writes one row:
+Claude reads the session it just lived through, distills it, and files it in two levels:
 
-| Task | Question | Summary | Insight | Status |
-|---|---|---|---|---|
-| 🔒 Migration deadlock | Why does the `orders` backfill hang in staging but not locally? | Backfill took `FOR UPDATE` on `orders` while the trigger locked `inventory` in the opposite order. Split into two transactions in `db/backfill.py:88`. Verified against a staging replica. | Lock order between the backfill and the `inventory` trigger was inverted. Postgres won't warn you — it just picks a victim. Any new backfill touching both tables must take `orders` first. | done |
+```
+Claude Work Log                       (your database)
+└ 🔒 Migration deadlock               ← one session = one row
+    Task · Date · Topic · Status · Session
+    └ ▾ Savepoints                    (a database inside that row)
+       ┌───────┬──────────────────┬────────────────────┬───────────────────┐
+       │ Time  │ Question         │ Answer             │ Summary           │
+       ├───────┼──────────────────┼────────────────────┼───────────────────┤
+       │ 14:05 │ Why does the     │ Backfill took FOR  │ Lock order was    │
+       │       │ backfill hang in │ UPDATE on orders   │ inverted. Postgres│
+       │       │ staging only?    │ while the trigger… │ just picks a victim│
+       │ 16:20 │ Safe to ship?    │ Split into two     │ Any new backfill  │
+       │       │                  │ transactions in    │ touching both must│
+       │       │                  │ db/backfill.py:88  │ take orders first │
+       └───────┴──────────────────┴────────────────────┴───────────────────┘
+```
 
-Columns hold what you'd want to *search*. The page body holds the rest: the reasoning,
-the commands that actually worked, the file paths, the dead ends worth remembering.
+Run it again an hour later and it appends a savepoint — it does not open a second row.
+The session row keeps a rolling summary of the whole thing; the savepoints keep the
+play-by-play. Each savepoint's page body holds the rest: the reasoning, the commands
+that actually worked, the file paths, the dead ends worth remembering.
 
 And because the session id is on the row, any log entry is one `claude --resume <id>`
 away from being a live conversation again.
@@ -100,8 +115,9 @@ rides on the Notion MCP server you already authorized.
 or just say it — "log this to Notion", "save this session", "노션에 정리해줘". The skill
 triggers on intent, not on exact wording.
 
-Covered three unrelated things in one session? It writes three rows. A mushy merged row
-is a row you'll never find again.
+Claude also saves on its own at natural checkpoints — a piece of work finished, a
+decision made, the conversation about to change subject. Quietly: one line, no
+interruption.
 
 ## Config (optional)
 
@@ -111,7 +127,13 @@ sessions skip the search:
 ```json
 {
   "data_source_url": "collection://f55b68c8-b7a6-4c37-8bf5-6ab754f19b96",
-  "database_name": "Claude Work Log"
+  "database_name": "Claude Work Log",
+  "sessions": {
+    "<session-id>": {
+      "page_id": "<session row>",
+      "savepoints_data_source": "collection://..."
+    }
+  }
 }
 ```
 

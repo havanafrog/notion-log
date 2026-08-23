@@ -1,7 +1,7 @@
 {
   "name": "notion-log",
-  "version": "0.1.0",
-  "description": "Summarize a Claude Code session into 질문 / 답변 요약 / 핵심 인사이트 and file it in a Notion database",
+  "version": "0.2.0",
+  "description": "One row per Claude Code session in Notion, with a question / answer / summary savepoint appended at every checkpoint",
   "author": {
     "name": "havanafrog"
   },
