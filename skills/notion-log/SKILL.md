@@ -124,8 +124,11 @@ of each session page's body:
 notion-search  query_type: "internal"  query: "<session id>"
 ```
 
-If that finds nothing, fall back to matching by title and today's date. If a row exists,
-reuse it — never create a second row for the same session.
+The search is semantic, so a hit is a candidate, not proof. Fetch the top result and
+confirm the session id literally appears in its body before reusing it — otherwise you
+will append this session's savepoints to someone else's row. If nothing matches, fall
+back to title plus today's date. If a row does match, reuse it — never create a second
+row for the same session.
 
 To create one:
 
