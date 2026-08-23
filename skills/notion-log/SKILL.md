@@ -160,17 +160,24 @@ notion-create-database
   schema: CREATE TABLE ("Time" TITLE, "When" DATE, "Seq" NUMBER, "Kind" SELECT('ask':blue, 'work':gray, 'decide':purple, 'blocked':red, 'solved':green), "Question" RICH_TEXT, "Answer" RICH_TEXT, "Summary" RICH_TEXT)
 ```
 
-Then make it render in the page instead of as a link:
+Then make it render in the page instead of as a link, and put its columns in reading
+order — the create response carries the new view's `view://` id:
 
 ```
 notion-update-data-source  data_source_id: "<new collection>"  is_inline: true
+notion-update-view  view_id: "<new view>"
+  configure: SHOW "Time", "When", "Seq", "Kind", "Question", "Answer", "Summary"; SORT BY "Seq" ASC
 ```
+
+Column order is a view setting, not schema, so it has to be set separately — otherwise
+the columns come out alphabetical and the timestamp lands somewhere in the middle.
 
 Match the parent database's language. Korean equivalent:
 
 ```
   title: "세이브포인트"
   schema: CREATE TABLE ("시각" TITLE, "일시" DATE, "순번" NUMBER, "유형" SELECT('질문':blue, '작업':gray, '결정':purple, '막힘':red, '해결':green), "질문" RICH_TEXT, "답변" RICH_TEXT, "요약" RICH_TEXT)
+  configure: SHOW "시각", "일시", "순번", "유형", "질문", "답변", "요약"; SORT BY "순번" ASC
 ```
 
 Savepoint roles resolve the same way as session roles:

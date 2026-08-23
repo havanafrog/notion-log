@@ -7,7 +7,7 @@
     {
       "name": "notion-log",
       "description": "One Notion row per Claude Code session, a timestamped question / answer / summary log in a database inside it, and a Mermaid flow chart of the session on request",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "source": "./"
     }
   ],
