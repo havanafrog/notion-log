@@ -14,13 +14,15 @@ Claude Work Log                       (parent database — metadata only)
     │
     │  session <id> · source <repo>   ← first line of the page body
     │
-    └ ▾ Savepoints                    (inline database inside the page — the real log)
+    ├ ▾ Savepoints                    (inline database inside the page — the real log)
        ┌───┬──────────────────┬────────┬───────┬──────────┬────────┬─────────┐
        │ # │ When             │ Kind   │ Time  │ Question │ Answer │ Summary │
        ├───┼──────────────────┼────────┼───────┼──────────┼────────┼─────────┤
        │ 1 │ 2026-08-24 15:20 │ ask    │ 15:20 │ ...      │ ...    │ ...     │
        │ 2 │ 2026-08-24 16:05 │ decide │ 16:05 │ ...      │ ...    │ ...     │
        └───┴──────────────────┴────────┴───────┴──────────┴────────┴─────────┘
+    │
+    └ Flow chart · Blockers hit · Worth knowing · Next up · Stack learned
 ```
 
 **The parent row is an index, not a log.** Never write question / answer / summary text
@@ -235,6 +237,22 @@ After appending, update the session row with `notion-update-page` — metadata o
   in-progress; blocked names the blocker in the savepoint's summary.
 
 Do not write a text summary into the parent row. The savepoints are the summary.
+
+Then refresh the four standing sections at the end of the session page. They are not a
+narrative of the session — the savepoints already are. They are what someone reopening
+this row in three months needs:
+
+| Section | What belongs in it | What does not |
+|---|---|---|
+| Blockers hit | Every wall this session actually hit, each with the error string or symptom and what got past it. | Things that merely took a while. |
+| Worth knowing | Traps that will bite the next person: irreversible operations, settings that live somewhere unexpected, values silently dropped, state that must be running. | Anything already obvious from the code. |
+| Next up | Concrete follow-ups with enough context to start cold. Include what was deliberately deferred and why. | Vague aspirations. |
+| Stack learned | The tools, APIs, and concepts this session actually taught, one row each — what the thing is and the part that was non-obvious. | A list of everything touched. |
+
+Use the user's language for the headings. Rewrite each section in place with
+`update_content` so it stays a current summary rather than an append-only pile — a
+blocker that later got resolved keeps its entry with the resolution attached. Skip a
+section entirely rather than padding it; an empty "Next up" is information too.
 
 ## Step 7 — Report
 

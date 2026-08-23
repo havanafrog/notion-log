@@ -6,8 +6,8 @@
   "plugins": [
     {
       "name": "notion-log",
-      "description": "One Notion row per Claude Code session, a timestamped question / answer / summary log in a database inside it, and a Mermaid flow chart of the session on request",
-      "version": "0.4.2",
+      "description": "One Notion row per Claude Code session, a timestamped question / answer / summary log inside it, plus a flow chart, blockers, gotchas, next steps and the stack you learned",
+      "version": "0.5.0",
       "source": "./"
     }
   ],
