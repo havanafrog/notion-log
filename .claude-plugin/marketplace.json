@@ -10,5 +10,6 @@
       "version": "0.2.0",
       "source": "./"
     }
-  ]
+  ],
+  "description": "Session logging for Claude Code, filed straight into your own Notion database."
 }
