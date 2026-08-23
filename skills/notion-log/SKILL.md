@@ -15,12 +15,12 @@ Claude Work Log                       (parent database — metadata only)
     │  session <id> · source <repo>   ← first line of the page body
     │
     └ ▾ Savepoints                    (inline database inside the page — the real log)
-       ┌───────┬────────────┬───────────┬─────────┐
-       │ Time  │ Question   │ Answer    │ Summary │
-       ├───────┼────────────┼───────────┼─────────┤
-       │ 15:20 │ ...        │ ...       │ ...     │
-       │ 16:05 │ ...        │ ...       │ ...     │
-       └───────┴────────────┴───────────┴─────────┘
+       ┌───┬──────────────────┬────────┬───────┬──────────┬────────┬─────────┐
+       │ # │ When             │ Kind   │ Time  │ Question │ Answer │ Summary │
+       ├───┼──────────────────┼────────┼───────┼──────────┼────────┼─────────┤
+       │ 1 │ 2026-08-24 15:20 │ ask    │ 15:20 │ ...      │ ...    │ ...     │
+       │ 2 │ 2026-08-24 16:05 │ decide │ 16:05 │ ...      │ ...    │ ...     │
+       └───┴──────────────────┴────────┴───────┴──────────┴────────┴─────────┘
 ```
 
 **The parent row is an index, not a log.** Never write question / answer / summary text
@@ -154,7 +154,7 @@ Fetch the session page. If it already contains a child database, reuse it — it
 notion-create-database
   parent: { type: "page_id", page_id: "<session row page id>" }
   title: "Savepoints"
-  schema: CREATE TABLE ("Time" TITLE, "Question" RICH_TEXT, "Answer" RICH_TEXT, "Summary" RICH_TEXT)
+  schema: CREATE TABLE ("Time" TITLE, "When" DATE, "Seq" NUMBER, "Kind" SELECT('ask':blue, 'work':gray, 'decide':purple, 'blocked':red, 'solved':green), "Question" RICH_TEXT, "Answer" RICH_TEXT, "Summary" RICH_TEXT)
 ```
 
 Then make it render in the page instead of as a link:
@@ -167,17 +167,24 @@ Match the parent database's language. Korean equivalent:
 
 ```
   title: "세이브포인트"
-  schema: CREATE TABLE ("시각" TITLE, "질문" RICH_TEXT, "답변" RICH_TEXT, "요약" RICH_TEXT)
+  schema: CREATE TABLE ("시각" TITLE, "일시" DATE, "순번" NUMBER, "유형" SELECT('질문':blue, '작업':gray, '결정':purple, '막힘':red, '해결':green), "질문" RICH_TEXT, "답변" RICH_TEXT, "요약" RICH_TEXT)
 ```
 
 Savepoint roles resolve the same way as session roles:
 
 | Role | Type | Aliases |
 |---|---|---|
-| time | title | Time, When, 시각, 시간 |
+| time | title | Time, Moment, 시각, 시간 |
+| when | date (datetime) | When, Timestamp, Asked at, 일시, 일자 |
+| seq | number | Seq, Order, No, 순번, 번호 |
+| kind | select | Kind, Type, Step, 유형, 종류, 단계 |
 | question | text | Question, Ask, 질문 |
 | answer | text | Answer, Response, Reply, 답변, 대답 |
 | summary | text | Summary, Takeaway, Note, 요약 |
+
+`when`, `seq` and `kind` exist so the log can be turned into a flow chart later
+(step 8). An older savepoint database missing them still works — those roles are just
+skipped — but offer to add them before drawing a chart.
 
 Cache the savepoint `collection://` URL under `sessions[<session id>]` in
 `~/.claude/notion-log.json`.
@@ -190,6 +197,9 @@ user to supply the fields. Write in the language the database already uses.
 | Role | What goes in it | Length |
 |---|---|---|
 | time | `HH:MM` plus a short label of what this stretch covered. Clock time from the environment, never from memory. | ≤ 30 chars |
+| when | The moment the user asked, as a datetime with the machine's UTC offset — `date +%Y-%m-%dT%H:%M:%S%z`. Set `date:<name>:is_datetime` to `1`, or the time is dropped. | datetime |
+| seq | Position in the session, 1-based. Read the highest existing `seq` in this savepoint database and add one. | integer |
+| kind | What this stretch *was*: a question asked, work done, a decision made, a blocker hit, a blocker cleared. One option, reused from the existing ones. | one |
 | question | What the user actually wanted in this stretch, in their framing. Merge follow-ups; drop false starts. | 1–2 sentences |
 | answer | What was actually done or concluded. Name real files, commands, tools, errors. | 2–4 sentences |
 | summary | The part worth re-reading — the non-obvious constraint, gotcha, or decision and its reason. If this stretch had none, say so plainly instead of padding. | 1–2 sentences |
@@ -219,6 +229,45 @@ Do not write a text summary into the parent row. The savepoints are the summary.
 ## Step 7 — Report
 
 Return the session row URL and the savepoint count in one line. Nothing else.
+
+## Step 8 — Flow chart (only when asked)
+
+When the user wants the session drawn — "flow chart", "다이어그램", "흐름도", "그림으로
+보여줘" — build it from the savepoint rows, not from memory:
+
+```
+notion-query-data-sources
+  query: SELECT "순번", "시각", "유형", "요약" FROM "collection://<savepoints>" ORDER BY "순번"
+```
+
+Write a Mermaid code block into the session page. Notion renders Mermaid code blocks as
+diagrams, so this needs no image and stays editable:
+
+````
+```mermaid
+flowchart TD
+  n1["1 · GitHub MCP 로컬 연결"]:::solved --> n2["2 · 로그 구조 표준 재정립"]:::decide
+  n2 --> n3["3 · v0.2.0 배포"]:::work
+  classDef ask fill:#dbeafe,stroke:#3b82f6
+  classDef work fill:#f3f4f6,stroke:#9ca3af
+  classDef decide fill:#ede9fe,stroke:#8b5cf6
+  classDef blocked fill:#fee2e2,stroke:#ef4444
+  classDef solved fill:#dcfce7,stroke:#22c55e
+```
+````
+
+Rules:
+
+- Node label is `<seq> · <the label part of time>`. Keep it short — the detail is one
+  click away in the row.
+- Node class comes from `kind`, so blockers and decisions are visible at a glance.
+- Default edge is `seq` order. Draw a branch only where the conversation actually
+  branched — a `blocked` node that a later node resolves gets a dashed edge
+  (`n3 -.-> n7`) instead of being forced back into the line.
+- Replace the previous chart rather than appending a second one: `notion-update-page`
+  with `update_content`, matching the old ```mermaid block.
+- Put it under its own heading at the end of the session page, below the savepoint
+  database.
 
 ## When to save
 

@@ -37,16 +37,16 @@ Claude Work Log                       (your database — metadata only)
 └ 🔒 Migration deadlock               ← one session = one row
     Task · Date · Status · Topic      ← the only columns it writes
     └ ▾ Savepoints                    (a database inside that row — the real log)
-       ┌───────┬──────────────────┬────────────────────┬───────────────────┐
-       │ Time  │ Question         │ Answer             │ Summary           │
-       ├───────┼──────────────────┼────────────────────┼───────────────────┤
-       │ 14:05 │ Why does the     │ Backfill took FOR  │ Lock order was    │
-       │       │ backfill hang in │ UPDATE on orders   │ inverted. Postgres│
-       │       │ staging only?    │ while the trigger… │ just picks a victim│
-       │ 16:20 │ Safe to ship?    │ Split into two     │ Any new backfill  │
-       │       │                  │ transactions in    │ touching both must│
-       │       │                  │ db/backfill.py:88  │ take orders first │
-       └───────┴──────────────────┴────────────────────┴───────────────────┘
+       ┌───┬──────────────────┬─────────┬──────────────────┬────────────────────┐
+       │ # │ When             │ Kind    │ Question         │ Answer             │
+       ├───┼──────────────────┼─────────┼──────────────────┼────────────────────┤
+       │ 1 │ 2026-08-24 14:05 │ blocked │ Why does the     │ Backfill took FOR  │
+       │   │                  │         │ backfill hang in │ UPDATE on orders   │
+       │   │                  │         │ staging only?    │ while the trigger… │
+       │ 2 │ 2026-08-24 16:20 │ solved  │ Safe to ship?    │ Split into two     │
+       │   │                  │         │                  │ transactions in    │
+       │   │                  │         │                  │ db/backfill.py:88  │
+       └───┴──────────────────┴─────────┴──────────────────┴────────────────────┘
 ```
 
 Run it again an hour later and it appends a savepoint — it does not open a second row.
@@ -58,6 +58,29 @@ commands that actually worked, the file paths, the dead ends worth remembering.
 
 The session id sits in the first line of the row's page, so any log entry is one
 `claude --resume <id>` away from being a live conversation again.
+
+## Ask it to draw the session
+
+Every savepoint is stamped with a timestamp, a position, and a kind — *ask, work,
+decide, blocked, solved*. Which means the log is a graph, not just a list:
+
+```
+> draw this session as a flow chart
+```
+
+```mermaid
+flowchart TD
+  n1["1 · Backfill hangs in staging"]:::blocked --> n2["2 · Trace the lock order"]:::work
+  n2 --> n3["3 · Split into two transactions"]:::decide
+  n3 --> n4["4 · Verified on a replica"]:::solved
+  classDef work fill:#f3f4f6,stroke:#9ca3af
+  classDef decide fill:#ede9fe,stroke:#8b5cf6
+  classDef blocked fill:#fee2e2,stroke:#ef4444
+  classDef solved fill:#dcfce7,stroke:#22c55e
+```
+
+It writes the Mermaid straight into the session page, where Notion renders it. Blockers
+come out red, decisions purple — you can see where the two hours actually went.
 
 ## Why not just a template?
 
