@@ -33,10 +33,10 @@ sessions to resume.
 Claude reads the session it just lived through, distills it, and files it in two levels:
 
 ```
-Claude Work Log                       (your database)
+Claude Work Log                       (your database — metadata only)
 └ 🔒 Migration deadlock               ← one session = one row
-    Task · Date · Topic · Status · Session
-    └ ▾ Savepoints                    (a database inside that row)
+    Task · Date · Status · Topic      ← the only columns it writes
+    └ ▾ Savepoints                    (a database inside that row — the real log)
        ┌───────┬──────────────────┬────────────────────┬───────────────────┐
        │ Time  │ Question         │ Answer             │ Summary           │
        ├───────┼──────────────────┼────────────────────┼───────────────────┤
@@ -50,12 +50,14 @@ Claude Work Log                       (your database)
 ```
 
 Run it again an hour later and it appends a savepoint — it does not open a second row.
-The session row keeps a rolling summary of the whole thing; the savepoints keep the
-play-by-play. Each savepoint's page body holds the rest: the reasoning, the commands
-that actually worked, the file paths, the dead ends worth remembering.
 
-And because the session id is on the row, any log entry is one `claude --resume <id>`
-away from being a live conversation again.
+The parent database stays an **index**: date, status, topic, nothing else. No wall of
+summary text stretching your table sideways. The log itself lives one level down, where
+a log belongs, and each savepoint's page body holds the rest — the reasoning, the
+commands that actually worked, the file paths, the dead ends worth remembering.
+
+The session id sits in the first line of the row's page, so any log entry is one
+`claude --resume <id>` away from being a live conversation again.
 
 ## Why not just a template?
 
@@ -75,10 +77,10 @@ This one defines **roles**, then resolves them against your live schema by meani
 | Role | Matches |
 |---|---|
 | `title` | Task · Name · Title · 과제 · Tarea · Aufgabe |
-| `question` | Question · Ask · Request · 질문 · Pregunta |
-| `summary` | Summary · What happened · Result · 요약 · Resumen |
-| `insight` | Insight · Learning · Takeaway · 핵심 인사이트 |
-| `topic` `status` `date` `source` `session` | …same idea |
+| `date` | Date · Day · 날짜 · Fecha · Datum |
+| `status` | Status · State · 상태 · Estado |
+| `topic` | Topic · Tags · Labels · 주제 · Etiquetas |
+| savepoint `time` `question` `answer` `summary` | …same idea, one level down |
 
 Which means:
 
@@ -88,6 +90,8 @@ Which means:
   in the language your database already uses.
 - **Missing a column?** That role is skipped. It never invents property names, and it
   never alters your schema without asking first.
+- **Extra columns you use for something else?** Untouched. It only ever writes the four
+  metadata roles.
 - **Starting from zero?** It creates a sensible database on first run.
 
 ## Install
