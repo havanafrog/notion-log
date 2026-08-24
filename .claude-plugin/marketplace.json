@@ -7,7 +7,7 @@
     {
       "name": "notion-log",
       "description": "One Notion row per Claude Code session, a timestamped question / answer / summary log inside it, plus a flow chart and short standing sections for traps, next steps and the stack you learned",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "source": "./"
     }
   ],
