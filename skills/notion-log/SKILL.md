@@ -168,11 +168,13 @@ order — the create response carries the new view's `view://` id:
 ```
 notion-update-data-source  data_source_id: "<new collection>"  is_inline: true
 notion-update-view  view_id: "<new view>"
-  configure: SHOW "Time", "When", "Seq", "Kind", "Question", "Answer", "Summary"; SORT BY "Seq" ASC
+  configure: SHOW "Time", "When", "Seq", "Kind", "Question", "Answer", "Summary"; SORT BY "Seq" ASC; WRAP CELLS true; FREEZE COLUMNS 1
 ```
 
 Column order is a view setting, not schema, so it has to be set separately — otherwise
-the columns come out alphabetical and the timestamp lands somewhere in the middle.
+the columns come out alphabetical and the timestamp lands somewhere in the middle. There
+is no column-width directive; `WRAP CELLS` is what keeps the long text columns readable,
+and the user drags widths in the UI if they want more.
 
 Match the parent database's language. Korean equivalent:
 
@@ -250,6 +252,19 @@ three months needs, and they only stay useful while they stay short:
 
 Use the user's language for the headings. Rewrite each section in place with
 `update_content` so it stays current rather than becoming an append-only pile.
+
+For the two tables, set widths so the symptom column does not squeeze the remedy:
+
+```
+<table fit-page-width="true" header-row="true">
+<colgroup>
+<col width="330">
+<col width="430">
+</colgroup>
+```
+
+Table cells take rich text only — write code as `` `backticks` ``, never `<code>`, which
+is escaped and shows up as literal tag text.
 
 When a section is at its cap, drop the weakest row instead of growing the list — a trap
 that is now obvious, or a next step that got done. Skip a section entirely rather than
