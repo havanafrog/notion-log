@@ -13,6 +13,7 @@ Claude Work Log                       (parent database — metadata only)
     Task · Date · Status · Topic      ← the ONLY columns this skill writes
     │
     │  session <id> · source <repo>
+    │  📦 Shipped — the URL, or the two lines that install it
     │  📊 85%  ████████████████░░░░    ← progress callout
     │  Stack learned                   ← the payoff goes first
     │
@@ -251,13 +252,15 @@ useful while they stay short:
 
 | Section | Where | Form | Cap |
 |---|---|---|---|
-| Progress | Callout, directly under the session line | `**Progress 85%**  `` `████████████████░░░░` ``` on one line, what is left on the next. Twenty cells, one per 5%. | 2 lines |
+| Shipped | Callout, directly under the session line | Only when the session produced something someone else can now run or open. Name and version, then **the thing itself**: the live URL for a page or deploy, the install lines for a plugin, package or CLI, the clone line for a repo. Put the commands in a code block so they copy cleanly. Omit the whole callout when the session shipped nothing. | 4 lines |
+| Progress | Callout, under Shipped | `**Progress 85%**  `` `████████████████░░░░` ``` on one line, what is left on the next. Twenty cells, one per 5%. | 2 lines |
 | Stack learned | **Above** the savepoint database | Two-column table: area → the part that was **non-obvious**. Not an inventory of everything touched. | 5 rows |
 | Traps | After the flow chart | Two-column table: symptom → what to do. Merges what blocked this session with what would bite the next person — a blocker and its workaround are one row, not two entries in two sections. Quote the real error string in the symptom. | 6 rows |
 | Next | Last | One line each, concrete enough to start cold. Deliberate deferrals belong here with their reason. | 3 lines |
 
-Stack learned sits at the top because it is the part that transfers to the next project;
-the log itself is below it for whoever needs the detail.
+The order is deliberate: the thing you can use, how far it got, what it taught — then the
+log for whoever needs the detail. Someone reopening this row usually wants the URL or the
+install line, and should not have to scroll for it.
 
 **The percentage is your judgement, and it is about the session's goal, not the number of
 savepoints.** Weigh what the user actually set out to do against what is verified done.

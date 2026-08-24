@@ -6,8 +6,8 @@
   "plugins": [
     {
       "name": "notion-log",
-      "description": "One Notion row per Claude Code session: a progress bar and what you learned up top, a timestamped question / answer / summary log below, plus a flow chart, traps and next steps",
-      "version": "0.7.0",
+      "description": "One Notion row per Claude Code session: what shipped and how to run it up top, then a progress bar, what you learned, and a timestamped log with a flow chart, traps and next steps",
+      "version": "0.8.0",
       "source": "./"
     }
   ],
