@@ -22,7 +22,7 @@ Claude Work Log                       (parent database — metadata only)
        │ 2 │ 2026-08-24 16:05 │ decide │ 16:05 │ ...      │ ...    │ ...     │
        └───┴──────────────────┴────────┴───────┴──────────┴────────┴─────────┘
     │
-    └ Flow chart · Blockers hit · Worth knowing · Next up · Stack learned
+    └ Flow chart · Traps · Next · Stack learned
 ```
 
 **The parent row is an index, not a log.** Never write question / answer / summary text
@@ -238,21 +238,22 @@ After appending, update the session row with `notion-update-page` — metadata o
 
 Do not write a text summary into the parent row. The savepoints are the summary.
 
-Then refresh the four standing sections at the end of the session page. They are not a
-narrative of the session — the savepoints already are. They are what someone reopening
-this row in three months needs:
+Then refresh the three standing sections at the end of the session page. They are not a
+narrative — the savepoints already are that. They are what someone reopening this row in
+three months needs, and they only stay useful while they stay short:
 
-| Section | What belongs in it | What does not |
+| Section | Form | Cap |
 |---|---|---|
-| Blockers hit | Every wall this session actually hit, each with the error string or symptom and what got past it. | Things that merely took a while. |
-| Worth knowing | Traps that will bite the next person: irreversible operations, settings that live somewhere unexpected, values silently dropped, state that must be running. | Anything already obvious from the code. |
-| Next up | Concrete follow-ups with enough context to start cold. Include what was deliberately deferred and why. | Vague aspirations. |
-| Stack learned | The tools, APIs, and concepts this session actually taught, one row each — what the thing is and the part that was non-obvious. | A list of everything touched. |
+| Traps | Two-column table: symptom → what to do. Merges what blocked this session with what would bite the next person — a blocker and its workaround are one row, not two entries in two sections. Quote the real error string in the symptom. | 6 rows |
+| Next | One line each, concrete enough to start cold. Deliberate deferrals belong here with their reason. | 3 lines |
+| Stack learned | Two-column table: area → the part that was **non-obvious**. Not an inventory of everything touched. | 5 rows |
 
 Use the user's language for the headings. Rewrite each section in place with
-`update_content` so it stays a current summary rather than an append-only pile — a
-blocker that later got resolved keeps its entry with the resolution attached. Skip a
-section entirely rather than padding it; an empty "Next up" is information too.
+`update_content` so it stays current rather than becoming an append-only pile.
+
+When a section is at its cap, drop the weakest row instead of growing the list — a trap
+that is now obvious, or a next step that got done. Skip a section entirely rather than
+padding it; an empty "Next" is information too.
 
 ## Step 7 — Report
 
