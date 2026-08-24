@@ -12,7 +12,9 @@ Claude Work Log                       (parent database — metadata only)
 └ 🗂️ notion-log plugin release        ← one session = one row
     Task · Date · Status · Topic      ← the ONLY columns this skill writes
     │
-    │  session <id> · source <repo>   ← first line of the page body
+    │  session <id> · source <repo>
+    │  📊 85%  ████████████████░░░░    ← progress callout
+    │  Stack learned                   ← the payoff goes first
     │
     ├ ▾ Savepoints                    (inline database inside the page — the real log)
        ┌───┬──────────────────┬────────┬───────┬──────────┬────────┬─────────┐
@@ -22,7 +24,7 @@ Claude Work Log                       (parent database — metadata only)
        │ 2 │ 2026-08-24 16:05 │ decide │ 16:05 │ ...      │ ...    │ ...     │
        └───┴──────────────────┴────────┴───────┴──────────┴────────┴─────────┘
     │
-    └ Flow chart · Traps · Next · Stack learned
+    └ Flow chart · Traps · Next
 ```
 
 **The parent row is an index, not a log.** Never write question / answer / summary text
@@ -243,15 +245,25 @@ After appending, update the session row with `notion-update-page` — metadata o
 
 Do not write a text summary into the parent row. The savepoints are the summary.
 
-Then refresh the three standing sections at the end of the session page. They are not a
-narrative — the savepoints already are that. They are what someone reopening this row in
-three months needs, and they only stay useful while they stay short:
+Then refresh the standing sections. They are not a narrative — the savepoints already are
+that. They are what someone reopening this row in three months needs, and they only stay
+useful while they stay short:
 
-| Section | Form | Cap |
-|---|---|---|
-| Traps | Two-column table: symptom → what to do. Merges what blocked this session with what would bite the next person — a blocker and its workaround are one row, not two entries in two sections. Quote the real error string in the symptom. | 6 rows |
-| Next | One line each, concrete enough to start cold. Deliberate deferrals belong here with their reason. | 3 lines |
-| Stack learned | Two-column table: area → the part that was **non-obvious**. Not an inventory of everything touched. | 5 rows |
+| Section | Where | Form | Cap |
+|---|---|---|---|
+| Progress | Callout, directly under the session line | `**Progress 85%**  `` `████████████████░░░░` ``` on one line, what is left on the next. Twenty cells, one per 5%. | 2 lines |
+| Stack learned | **Above** the savepoint database | Two-column table: area → the part that was **non-obvious**. Not an inventory of everything touched. | 5 rows |
+| Traps | After the flow chart | Two-column table: symptom → what to do. Merges what blocked this session with what would bite the next person — a blocker and its workaround are one row, not two entries in two sections. Quote the real error string in the symptom. | 6 rows |
+| Next | Last | One line each, concrete enough to start cold. Deliberate deferrals belong here with their reason. | 3 lines |
+
+Stack learned sits at the top because it is the part that transfers to the next project;
+the log itself is below it for whoever needs the detail.
+
+**The percentage is your judgement, and it is about the session's goal, not the number of
+savepoints.** Weigh what the user actually set out to do against what is verified done.
+Shipped and verified is not 100% while the Next list still has real work in it; a session
+that only explored and decided nothing is not 50% because it ran long. Say what the
+missing percent *is* — a bar with no named remainder is decoration.
 
 Use the user's language for the headings. Rewrite each section in place with
 `update_content` so it stays current rather than becoming an append-only pile.

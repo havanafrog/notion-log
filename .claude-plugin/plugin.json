@@ -1,7 +1,7 @@
 {
   "name": "notion-log",
-  "version": "0.6.2",
-  "description": "One Notion row per Claude Code session, a timestamped question / answer / summary log inside it, plus a flow chart and short standing sections for traps, next steps and the stack you learned",
+  "version": "0.7.0",
+  "description": "One Notion row per Claude Code session: a progress bar and what you learned up top, a timestamped question / answer / summary log below, plus a flow chart, traps and next steps",
   "author": {
     "name": "havanafrog"
   },
