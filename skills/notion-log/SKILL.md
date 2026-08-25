@@ -156,7 +156,14 @@ recorded — it keeps them out of the columns while still making the row searcha
 ## Step 4 — Find or create the savepoint database
 
 Fetch the session page. If it already contains a child database, reuse it — its
-`collection://` URL is in the fetch output. Otherwise create one inside the page:
+`collection://` URL is in the fetch output. Otherwise create one inside the page.
+
+**The savepoint log is a database. Never fall back to a table in the page body.** The
+tool is `notion-create-database` — not `create-a-data-source`, which refuses to create
+new databases and whose failure has been mistaken for "this MCP cannot create databases".
+If `notion-create-database` really is missing from the connected server, stop and say so.
+A body table is not a substitute: it cannot be sorted, queried for the next `seq`, or
+read back by the flow chart in step 8.
 
 ```
 notion-create-database
