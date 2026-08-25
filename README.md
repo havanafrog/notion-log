@@ -133,6 +133,24 @@ Then connect Notion if you haven't:
 That's it. No API keys to paste, no integration to configure in Notion's settings — it
 rides on the Notion MCP server you already authorized.
 
+### It checks which workspace it is about to write to
+
+Plenty of people have two Notion accounts connected at once — a work one and a personal
+one. A session log is whatever the session was about, and a job hunt filed into the
+employer's workspace is not fixed by deleting the page.
+
+So before the first write it prints the workspace and account it resolved, and if that
+account is not a personal one it stops and asks. Two servers connected? It shows both and
+lets you pick, rather than taking whichever answered first.
+
+### It works on both kinds of Notion MCP server
+
+The hosted connector and a token-based server wrapping the REST API expose completely
+different tool names. The skill is written in terms of actions and maps them onto
+whatever is actually connected. Where the token-based server cannot create a database at
+all, the savepoint log degrades to a fixed-header table in the page and says so, instead
+of failing halfway through.
+
 ## Use
 
 ```
@@ -158,6 +176,7 @@ sessions skip the search:
   "sessions": {
     "<session-id>": {
       "page_id": "<session row>",
+      "savepoint_mode": "database",
       "savepoints_data_source": "collection://..."
     }
   }
