@@ -147,9 +147,8 @@ lets you pick, rather than taking whichever answered first.
 
 The hosted connector and a token-based server wrapping the REST API expose completely
 different tool names. The skill is written in terms of actions and maps them onto
-whatever is actually connected. Where the token-based server cannot create a database at
-all, the savepoint log degrades to a fixed-header table in the page and says so, instead
-of failing halfway through.
+whatever is actually connected, and it reads the server’s own capability list up front
+rather than discovering a missing one from a 400 halfway through the write.
 
 ## Use
 
@@ -176,7 +175,6 @@ sessions skip the search:
   "sessions": {
     "<session-id>": {
       "page_id": "<session row>",
-      "savepoint_mode": "database",
       "savepoints_data_source": "collection://..."
     }
   }
