@@ -295,7 +295,7 @@ growing the list. Skip a section rather than padding it; an empty Next is inform
   `old_str` is in pipe form never matches, with no error and no change. Match on the
   **cell text alone**, or replace the whole table. When replacing a page's entire content,
   include the savepoint database's block tag or the database is dropped.
-- **Write one section per call.** All six in one payload can exceed what the write action
+- **Write one section per call.** All five in one payload can exceed what the write action
   parses.
 - **Table cells take rich text only.** Write code as `` `backticks` ``; `<code>` is escaped
   and shows up as literal tag text.
